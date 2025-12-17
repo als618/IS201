@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soccer Penalty Shootout</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1e5128 0%, #4e9f3d 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 700px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #1e5128;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 3em;
+            font-weight: bold;
+            color: #1e5128;
+        }
+
+        .goal-area {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            background: #e8f5e9;
+            border: 4px solid #333;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .goal-net {
+            position: absolute;
+            inset: 0;
+            opacity: 0.2;
+            background-image: 
+                repeating-linear-gradient(0deg, transparent, transparent 20px, #333 20px, #333 21px),
+                repeating-linear-gradient(90deg, transparent, transparent 20px, #333 20px, #333 21px);
+        }
+
+        .ball {
+            position: absolute;
+            bottom: 20px;
+            font-size: 3em;
+            transition: all 0.5s ease;
+            display: none;
+        }
+
+        .ball.active {
+            display: block;
+        }
+
+        .goalkeeper {
+            position: absolute;
+            bottom: 10px;
+            font-size: 3em;
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .goalkeeper.active {
+            display: block;
+        }
+
+        .position-left {
+            left: 50px;
+        }
+
+        .position-center {
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .position-right {
+            right: 50px;
+        }
+
+        .position-labels {
+            position: absolute;
+            bottom: 10px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 50px;
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .result-message {
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            min-height: 40px;
+        }
+
+        .result-goal {
+            color: #1e5128;
+        }
+
+        .result-save {
+            color: #dc3545;
+        }
+
+        .controls {
+            text-align: center;
+        }
+
+        .instruction {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: 2px solid #1e5128;
+            background: white;
+            color: #1e5128;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 120px;
+        }
+
+        button:hover:not(:disabled) {
+            background: #1e5128;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .play-again-btn {
+            background: #1e5128;
+            color: white;
+            font-size: 1.2em;
+            padding: 15px 40px;
+        }
+
+        .game-over {
+            text-align: center;
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #1e5128;
+        }
+
+        .instructions-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+
+        .instructions-box h3 {
+            color: #1e5128;
+            margin-bottom: 10px;
+        }
+
+        .instructions-box ul {
+            list-style: none;
+            color: #666;
+        }
+
+        .instructions-box li {
+            margin-bottom: 5px;
+        }
+
+        .back-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .back-link a {
+            color: #1e5128;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .back-link a:hover {
+            color: #4e9f3d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚽ Penalty Shootout</h1>
+        <p class="subtitle">Choose where to shoot! Can you beat the goalkeeper?</p>
+
+        <!-- Scoreboard -->
+        <div class="scoreboard">
+            <div class="score-item">
+                <div class="score-label">You</div>
+                <div class="score-value" id="playerScore">0</div>
+            </div>
+            <div class="score-item">
+                <div class="score-label">Round</div>
+                <div class="score-value" id="round">1</div>
+            </div>
+            <div class="score-item">
+                <div class="score-label">Goalkeeper</div>
+                <div class="score-value" id="goalkeeperScore">0</div>
+            </div>
+        </div>
+
+        <!-- Goal Area -->
+        <div class="goal-area">
+            <div class="goal-net"></div>
+            <div class="ball" id="ball">⚽</div>
+            <div class="goalkeeper" id="goalkeeper">🧤</div>
+            <div class="position-labels">
+                <span>Left</span>
+                <span>Center</span>
+                <span>Right</span>
+            </div>
+        </div>
+
+        <!-- Result Message -->
+        <div class="result-message" id="resultMessage"></div>
+
+        <!-- Game Controls -->
+        <div class="controls" id="gameControls">
+            <p class="instruction" id="instruction">Choose your shot direction:</p>
+            <div class="button-group" id="shootButtons">
+                <button onclick="shoot('left')">Left</button>
+                <button onclick="shoot('center')">Center</button>
+                <button onclick="shoot('right')">Right</button>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div class="controls" id="gameOverScreen" style="display: none;">
+            <div class="game-over" id="finalResult"></div>
+            <button class="play-again-btn" onclick="resetGame()">Play Again</button>
+        </div>
+
+        <!-- Instructions -->
+        <div class="instructions-box">
+            <h3>How to Play:</h3>
+            <ul>
+                <li>• Click Left, Center, or Right to shoot the ball</li>
+                <li>• The goalkeeper will randomly dive to one side</li>
+                <li>• Score more goals than saves in 5 rounds to win!</li>
+                <li>• If the goalkeeper dives the same way you shoot, it's saved!</li>
+            </ul>
+        </div>
+
+        <div class="back-link">
+            <a href="hobbies.html">← Back to Soccer Passion</a>
+        </div>
+    </div>
+
+    <script>
+        let playerScore = 0;
+        let goalkeeperScore = 0;
+        let currentRound = 1;
+        let gameState = 'ready'; // ready, shooting, result, gameOver
+
+        function shoot(direction) {
+            if (gameState !== 'ready') return;
+
+            gameState = 'shooting';
+            disableButtons(true);
+
+            // Show instruction
+            document.getElementById('instruction').textContent = 'Shooting...';
+
+            // Show ball
+            const ball = document.getElementById('ball');
+            ball.className = 'ball active position-' + direction;
+
+            setTimeout(() => {
+                // Goalkeeper dives
+                const positions = ['left', 'center', 'right'];
+                const goalkeeperDive = positions[Math.floor(Math.random() * positions.length)];
+                
+                const goalkeeper = document.getElementById('goalkeeper');
+                goalkeeper.className = 'goalkeeper active position-' + goalkeeperDive;
+
+                // Check if goal or save
+                const scored = direction !== goalkeeperDive;
+                
+                if (scored) {
+                    playerScore++;
+                    document.getElementById('playerScore').textContent = playerScore;
+                    showResult('⚽ GOAL! You scored!', 'result-goal');
+                } else {
+                    goalkeeperScore++;
+                    document.getElementById('goalkeeperScore').textContent = goalkeeperScore;
+                    showResult('🧤 SAVED! The goalkeeper stopped it!', 'result-save');
+                }
+
+                gameState = 'result';
+
+                setTimeout(() => {
+                    // Hide ball and goalkeeper
+                    ball.className = 'ball';
+                    goalkeeper.className = 'goalkeeper';
+
+                    if (currentRound >= 5) {
+                        endGame();
+                    } else {
+                        currentRound++;
+                        document.getElementById('round').textContent = currentRound;
+                        document.getElementById('resultMessage').textContent = '';
+                        document.getElementById('instruction').textContent = 'Choose your shot direction:';
+                        gameState = 'ready';
+                        disableButtons(false);
+                    }
+                }, 1500);
+            }, 800);
+        }
+
+        function showResult(message, className) {
+            const resultMsg = document.getElementById('resultMessage');
+            resultMsg.textContent = message;
+            resultMsg.className = 'result-message ' + className;
+        }
+
+        function disableButtons(disabled) {
+            const buttons = document.querySelectorAll('#shootButtons button');
+            buttons.forEach(btn => btn.disabled = disabled);
+        }
+
+        function endGame() {
+            gameState = 'gameOver';
+            document.getElementById('gameControls').style.display = 'none';
+            document.getElementById('gameOverScreen').style.display = 'block';
+            
+            let result;
+            if (playerScore > goalkeeperScore) {
+                result = '🏆 You Win!';
+            } else if (playerScore < goalkeeperScore) {
+                result = '😢 Goalkeeper Wins!';
+            } else {
+                result = '🤝 It\'s a Draw!';
+            }
+            
+            document.getElementById('finalResult').textContent = result;
+        }
+
+        function resetGame() {
+            playerScore = 0;
+            goalkeeperScore = 0;
+            currentRound = 1;
+            gameState = 'ready';
+            
+            document.getElementById('playerScore').textContent = '0';
+            document.getElementById('goalkeeperScore').textContent = '0';
+            document.getElementById('round').textContent = '1';
+            document.getElementById('resultMessage').textContent = '';
+            document.getElementById('instruction').textContent = 'Choose your shot direction:';
+            
+            document.getElementById('gameControls').style.display = 'block';
+            document.getElementById('gameOverScreen').style.display = 'none';
+            
+            disableButtons(false);
+        }
+    </script>
+</body>
+</html>
